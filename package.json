@@ -1,0 +1,32 @@
+{
+  "name": "brazil-data-apify-mcp",
+  "version": "1.0.0",
+  "description": "MCP server exposing 5 Brazilian-data Apify Actors (CNPJ, PNCP licitações, Gupy, QuintoAndar, Workana/99Freelas).",
+  "type": "module",
+  "bin": {
+    "brazil-data-apify-mcp": "./index.js"
+  },
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "apify",
+    "brazil",
+    "cnpj",
+    "pncp",
+    "licitacoes",
+    "jobs",
+    "real-estate",
+    "latam"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@apify/actors-mcp-server": "*"
+  },
+  "license": "MIT"
+}
