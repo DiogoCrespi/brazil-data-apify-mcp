@@ -1,60 +1,67 @@
-# Brazil Data Scrapers (MCP)
+# Brazil Data Scrapers — MCP Server
 
-**Five MCP tools for Brazilian data, via Apify** — CNPJ / company enrichment (Receita Federal + QSA), PNCP public tenders (*licitações*), Gupy jobs, QuintoAndar rentals, and Workana / 99Freelas freelance gigs. Each tool is a live, pure-HTTP Apify Actor, so any MCP client (Claude, Cursor, …) or AI agent can pull Brazil-specific data directly.
+A TypeScript **Model Context Protocol (MCP)** server built with `@modelcontextprotocol/sdk` and `zod` that exposes **five structured Brazilian & LATAM data tools** over stdio:
 
-## Tools
+- **`enrich_brazil_cnpj`** — Validates Brazilian CNPJ Mod-11 check digits locally and enriches companies with official Receita Federal data (`razão social`, `situação cadastral`, `CNAE`, `porte`, `capital social`, `Simples/MEI`, address, phones, and full `QSA` partner list) via a 4-source fallback Actor.
+- **`search_brazil_pncp_tenders`** — Queries official Brazilian government public tenders (*licitações*, *pregões eletrônicos*, *dispensas*) from the PNCP open API (`pncp.gov.br`) with date window, modality, state (`UF`), accent-insensitive keyword, and BRL value filters.
+- **`search_brazil_gupy_jobs`** — Searches Brazilian job openings on Gupy (`portal.gupy.io`) with multi-page pagination, `remote`/`hybrid`/`on-site` filters, and automatic UF-to-state normalization.
+- **`search_brazil_quintoandar_listings`** — Extracts residential rental and sale property listings from QuintoAndar across Brazilian cities and neighborhoods (rent, condo/IPTU, total monthly cost, area, bedrooms, photos, direct URLs).
+- **`search_latam_freelance_jobs`** — Scrapes fresh IT & software freelance project leads from Workana and 99Freelas with keyword matching and low-competition filtering (`maxProposals`).
 
-| Tool (Apify Actor) | What it returns |
-| :-- | :-- |
-| `Doid17/brazil-cnpj-enricher` | Receita Federal data for any CNPJ: razão social, situação cadastral, CNAE, porte, capital social, Simples/MEI, address, phones, full QSA (partners). Multi-source cascade with check-digit validation. |
-| `Doid17/pncp-licitacoes-brazil` | Official public tenders (*licitações*) from PNCP (pncp.gov.br), filterable by modality, UF, keyword, date and BRL value. |
-| `Doid17/gupy-jobs-brazil` | Brazilian job listings from portal.gupy.io, fast pagination. |
-| `Doid17/quintoandar-brazil` | QuintoAndar residential rental listings. |
-| `Doid17/workana-99freelas-jobs` | Freelance gigs from Workana + 99Freelas (LATAM leads). |
+## Architecture
 
-## Install / run
+- **MCP Server (`src/index.ts`):** Native `@modelcontextprotocol/sdk` (`McpServer` + `StdioServerTransport`) registering all 5 tools with strict Zod input schemas, local validation (`src/validators.ts`), and JSON-formatted tool responses.
+- **Data Execution (`src/apify-client.ts`):** Calls the corresponding pure-HTTP Apify Actors (`Doid17~*`) via the Apify synchronous dataset REST endpoint using the caller's `APIFY_TOKEN` environment variable. Tool discovery (`tools/list`) works without any API token.
+- **Zero credentials stored:** `APIFY_TOKEN` is read at runtime from the environment and never logged or persisted.
 
-Requires Node 22+ and an **Apify token** (`APIFY_TOKEN`) — get one at <https://console.apify.com/account/integrations>. Billing is pay-per-event on Apify; the token is yours and is never stored in this repo.
+## Quick Start
 
-### MCP client config (local / stdio)
+### Requirements
+
+- Node.js `>= 20`
+- An Apify API token (`APIFY_TOKEN`) from <https://console.apify.com/settings/integrations>
+
+### Build & Run Locally
+
+```bash
+npm install
+npm run build
+npm test
+APIFY_TOKEN="<YOUR_APIFY_TOKEN>" node dist/index.js
+```
+
+### MCP Client Configuration (Claude Desktop / Cursor / Windsurf)
 
 ```json
 {
   "mcpServers": {
     "brazil-data-apify": {
-      "command": "npx",
-      "args": [
-        "-y", "@apify/actors-mcp-server",
-        "--tools", "Doid17/brazil-cnpj-enricher,Doid17/pncp-licitacoes-brazil,Doid17/gupy-jobs-brazil,Doid17/quintoandar-brazil,Doid17/workana-99freelas-jobs"
-      ],
-      "env": { "APIFY_TOKEN": "<YOUR_APIFY_TOKEN>" }
+      "command": "node",
+      "args": ["/path/to/brazil-data-apify-mcp/dist/index.js"],
+      "env": {
+        "APIFY_TOKEN": "<YOUR_APIFY_TOKEN>"
+      }
     }
   }
 }
 ```
 
-### Remote / hosted (no install)
+### Docker
 
-Apify hosts the MCP server — point your client at it:
-
-```json
-{
-  "mcpServers": {
-    "brazil-data-apify": {
-      "url": "https://mcp.apify.com?tools=Doid17/brazil-cnpj-enricher,Doid17/pncp-licitacoes-brazil,Doid17/gupy-jobs-brazil,Doid17/quintoandar-brazil,Doid17/workana-99freelas-jobs",
-      "headers": { "Authorization": "Bearer <YOUR_APIFY_TOKEN>" }
-    }
-  }
-}
+```bash
+docker build -t brazil-data-apify-mcp .
+docker run -i --rm -e APIFY_TOKEN="<YOUR_APIFY_TOKEN>" brazil-data-apify-mcp
 ```
 
-### This repo's launcher
+## Tools Reference
 
-`npx brazil-data-apify-mcp` (or `node index.js`) launches the same stdio server scoped to the five tools, reading `APIFY_TOKEN` from the environment.
-
-## Related
-
-Full source for the Actors, a unified REST + OpenAPI gateway, and n8n templates: <https://github.com/DiogoCrespi/apify-actors-br>.
+| Tool | Required Inputs | Key Optional Filters |
+| :--- | :--- | :--- |
+| `enrich_brazil_cnpj` | `cnpjs` (1–50 CNPJs) | `concurrency` (1–5) |
+| `search_brazil_pncp_tenders` | *(none; defaults to last 7 days)* | `daysBack`, `startDate`, `endDate`, `modalidades`, `uf`, `keywords`, `minEstimatedValue`, `maxItems` |
+| `search_brazil_gupy_jobs` | `searchTerms` | `maxJobsPerTerm`, `workplaceTypes`, `state` |
+| `search_brazil_quintoandar_listings` | `locations` | `listingType`, `maxListingsPerLocation`, `minPrice`, `maxPrice`, `minBedrooms`, `furnishedOnly` |
+| `search_latam_freelance_jobs` | *(none; defaults to both platforms)* | `sources`, `maxPagesPerSource`, `keywords`, `maxProposals` |
 
 ## License
 
