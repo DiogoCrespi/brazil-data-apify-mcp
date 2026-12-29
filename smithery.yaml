@@ -1,0 +1,27 @@
+# Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - apifyToken
+    properties:
+      apifyToken:
+        type: string
+        title: Apify API token
+        description: >-
+          Your Apify API token (get one at
+          https://console.apify.com/account/integrations). Used to run the
+          Actors; billed pay-per-event on your own Apify account. Never stored
+          by this repo.
+  commandFunction: |
+    (config) => ({
+      command: 'npx',
+      args: [
+        '-y',
+        '@apify/actors-mcp-server',
+        '--tools',
+        'Doid17/brazil-cnpj-enricher,Doid17/pncp-licitacoes-brazil,Doid17/gupy-jobs-brazil,Doid17/quintoandar-brazil,Doid17/workana-99freelas-jobs'
+      ],
+      env: { APIFY_TOKEN: config.apifyToken }
+    })
