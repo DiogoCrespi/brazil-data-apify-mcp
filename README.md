@@ -1,5 +1,9 @@
 # Brazil Data Scrapers — MCP Server
 
+[![Glama MCP server](https://glama.ai/mcp/servers/DiogoCrespi/brazil-data-apify-mcp/badge)](https://glama.ai/mcp/servers/DiogoCrespi/brazil-data-apify-mcp)
+
+Listed on **[Glama](https://glama.ai/mcp/servers/DiogoCrespi/brazil-data-apify-mcp)** — browse the tools, check the quality score, and test the server online with the [MCP Inspector](https://glama.ai/mcp/inspector).
+
 A TypeScript **Model Context Protocol (MCP)** server built with `@modelcontextprotocol/sdk` and `zod` that exposes **five structured Brazilian & LATAM data tools** over stdio:
 
 - **`enrich_brazil_cnpj`** — Validates Brazilian CNPJ Mod-11 check digits locally and enriches companies with official Receita Federal data (`razão social`, `situação cadastral`, `CNAE`, `porte`, `capital social`, `Simples/MEI`, address, phones, and full `QSA` partner list) via a 4-source fallback Actor.
